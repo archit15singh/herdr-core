@@ -176,7 +176,9 @@ fn a_short_read_does_not_answer_a_longer_one() {
 
 #[test]
 fn a_key_during_the_first_probe_still_puts_the_view_back() {
-    let s = session();
+    let mut s = session();
+    // Exercise restoration after the first probe has started.
+    s.env.push(("HC_QUIET_MS".into(), "0".into()));
     let t = app(&s, &["--lines", "50", "--slow", "60"]);
     let mut v = Viewer::attach(&s, &t, 40, 12, json!({}));
     v.shows("line 050");
@@ -236,6 +238,23 @@ fn a_view_someone_scrolled_up_is_left_alone() {
         assert!(started.elapsed() < std::time::Duration::from_secs(4), "{notches}: took {:?}", started.elapsed());
         wait_until("left where the person put it", || lines(&screen(&s, &t)) == before);
     }
+}
+
+#[test]
+fn a_history_read_leaves_a_persons_recent_typing_alone() {
+    let mut s = session();
+    s.env.push(("HC_QUIET_MS".into(), "10000".into()));
+    let t = app(&s, &["--lines", "50"]);
+    let mut v = Viewer::attach(&s, &t, 40, 12, json!({}));
+    v.shows("line 050");
+    v.typed(b"x");
+    v.shows("keys=x");
+
+    let r = read(&s, &t);
+    assert_eq!((r["how"].as_str(), r["complete"].as_bool()), (Some("screen"), Some(false)), "{r}");
+    assert!(r["text"].as_str().unwrap().contains("wheels=0"), "{r}");
+    v.typed(b"y");
+    v.shows("keys=xy");
 }
 
 #[test]

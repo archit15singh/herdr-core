@@ -284,6 +284,10 @@ impl Gate {
         self.held_human
     }
 
+    pub(crate) fn has_recent_human_input(&self) -> bool {
+        !self.wait(quiet(), false, Duration::ZERO).is_zero()
+    }
+
     /// Starts or ends an agent's input; ending returns the viewer bytes held meanwhile.
     pub fn set_busy(&mut self, busy: bool) -> Vec<u8> {
         self.busy = busy;

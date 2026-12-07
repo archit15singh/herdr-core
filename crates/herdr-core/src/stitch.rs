@@ -345,7 +345,11 @@ impl Core {
             if let Some(answer) = ready(&st).ok()? {
                 return Some(answer);
             }
-            st.gates.entry(id).or_default().set_busy(true);
+            let gate = st.gates.entry(id).or_default();
+            if gate.has_recent_human_input() {
+                return None;
+            }
+            gate.set_busy(true);
             st.stitching.insert(id);
             StitchGuard { core: Arc::clone(self), id, disarmed: false }
         };
